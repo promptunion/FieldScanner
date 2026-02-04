@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCTV/IT Field Scanner</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2196F3">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 10px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #2196F3;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .section {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .section:last-child {
+            border-bottom: none;
+        }
+        
+        .section h2 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        
+        textarea {
+            height: 80px;
+            resize: vertical;
+        }
+        
+        button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        
+        button:hover {
+            background: #1976D2;
+        }
+        
+        button.secondary {
+            background: #757575;
+        }
+        
+        .device-list {
+            margin-top: 20px;
+        }
+        
+        .device-item {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        
+        .device-item h3 {
+            color: #2196F3;
+            margin-bottom: 8px;
+        }
+        
+        .status-online {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        
+        .status-offline {
+            color: #f44336;
+            font-weight: bold;
+        }
+        
+        .scan-progress {
+            background: #e3f2fd;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 10px 0;
+            text-align: center;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .camera-input {
+            margin: 10px 0;
+        }
+        
+        #cameraPreview {
+            max-width: 100%;
+            border-radius: 4px;
+        }
+        
+        .export-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .export-buttons button {
+            flex: 1;
+            min-width: 120px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 CCTV/IT Field Scanner</h1>
+            <p>Portable Documentation Tool</p>
+            <div id="offlineIndicator" class="offline-indicator" style="position: absolute; top: 20px; right: 20px; padding: 8px 12px; background: #4CAF50; color: white; border-radius: 4px; font-size: 12px; font-weight: bold;">🟢 Online</div>
+        </div>
+        
+        <div class="section">
+            <h2>📋 Site Information</h2>
+            <div class="form-group">
+                <label for="siteName">Site Name</label>
+                <input type="text" id="siteName" placeholder="Corporate Office Building A">
+            </div>
+            <div class="form-group">
+                <label for="siteAddress">Address</label>
+                <input type="text" id="siteAddress" placeholder="123 Main St, Anytown, USA">
+            </div>
+            <div class="form-group">
+                <label for="techName">Technician Name</label>
+                <input type="text" id="techName" placeholder="John Smith">
+            </div>
+            <div class="form-group">
+                <label for="customerContact">Customer Contact</label>
+                <input type="text" id="customerContact" placeholder="Jane Doe - IT Manager">
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🌐 Network Scanning</h2>
+            <div class="form-group">
+                <label for="networkRange">Network Range</label>
+                <input type="text" id="networkRange" value="192.168.1" placeholder="192.168.1">
+            </div>
+            <button onclick="startNetworkScan()">🔍 Start Network Scan</button>
+            <div id="scanProgress" class="scan-progress hidden">
+                <p>Scanning network... <span id="scanStatus">0/254</span></p>
+            </div>
+            <div id="deviceList" class="device-list"></div>
+        </div>
+        
+        <div class="section">
+            <h2>➕ Manual Device Entry</h2>
+            <div class="form-group">
+                <label for="deviceType">Device Type</label>
+                <select id="deviceType">
+                    <option value="IP Camera">IP Camera</option>
+                    <option value="Analog Camera">Analog Camera</option>
+                    <option value="NVR/DVR">NVR/DVR</option>
+                    <option value="Access Control Panel">Access Control Panel</option>
+                    <option value="Intercom">Intercom</option>
+                    <option value="Network Switch">Network Switch</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="deviceIP">IP Address</label>
+                <input type="text" id="deviceIP" placeholder="192.168.1.100">
+            </div>
+            <div class="form-group">
+                <label for="deviceLocation">Location/Zone</label>
+                <input type="text" id="deviceLocation" placeholder="Main Lobby - NE Corner">
+            </div>
+            <div class="form-group">
+                <label for="deviceManufacturer">Manufacturer</label>
+                <input type="text" id="deviceManufacturer" placeholder="Axis, Hikvision, Dahua, etc.">
+            </div>
+            <div class="form-group">
+                <label for="deviceModel">Model</label>
+                <input type="text" id="deviceModel" placeholder="P3245-LV">
+            </div>
+            <div class="form-group">
+                <label for="cameraView">Camera View Description</label>
+                <textarea id="cameraView" placeholder="Covers main entrance, reception desk, elevator bank..."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="cableRun">Cable Run ID</label>
+                <input type="text" id="cableRun" placeholder="CAT6-A-012">
+            </div>
+            <div class="form-group">
+                <label for="deviceNotes">Additional Notes</label>
+                <textarea id="deviceNotes" placeholder="Any additional information..."></textarea>
+            </div>
+            
+            <div class="camera-input">
+                <button onclick="capturePhoto()">📷 Capture Device Photo</button>
+                <input type="file" id="photoInput" accept="image/*" capture="environment" style="display: none;">
+                <canvas id="photoCanvas" style="display: none;"></canvas>
+            </div>
+            
+            <button onclick="addManualDevice()">➕ Add Device</button>
+        </div>
+        
+        <div class="section">
+            <h2>🖥️ NVR/DVR Information</h2>
+            <div class="form-group">
+                <label for="nvrName">NVR/DVR Name/Label</label>
+                <input type="text" id="nvrName" placeholder="Main NVR - Building A">
+            </div>
+            <div class="form-group">
+                <label for="nvrManufacturer">Manufacturer</label>
+                <input type="text" id="nvrManufacturer" placeholder="Hikvision, Dahua, Axis, etc.">
+            </div>
+            <div class="form-group">
+                <label for="nvrModel">Model</label>
+                <input type="text" id="nvrModel" placeholder="DS-7608NI-K2">
+            </div>
+            <div class="form-group">
+                <label for="nvrIP">NVR/DVR IP Address</label>
+                <input type="text" id="nvrIP" placeholder="192.168.1.50">
+            </div>
+            <div class="form-group">
+                <label for="nvrLogin">Default Login Username</label>
+                <input type="text" id="nvrLogin" placeholder="admin">
+            </div>
+            <div class="form-group">
+                <label for="nvrPassword">Login Password (Encrypted)</label>
+                <input type="password" id="nvrPassword" placeholder="••••••••">
+            </div>
+            <div class="form-group">
+                <label for="nvrChannels">Number of Channels</label>
+                <input type="number" id="nvrChannels" placeholder="8" min="1" max="64">
+            </div>
+            <div class="form-group">
+                <label for="nvrStorage">Storage Capacity</label>
+                <input type="text" id="nvrStorage" placeholder="4TB, 8TB, etc.">
+            </div>
+            <div class="form-group">
+                <label for="nvrSpecs">Additional Specs</label>
+                <textarea id="nvrSpecs" placeholder="Resolution, FPS, Codec, etc."></textarea>
+            </div>
+            <button onclick="addNVRInfo()">➕ Add NVR/DVR Info</button>
+            <div id="nvrList" class="device-list"></div>
+        </div>
+        
+        <div class="section">
+            <h2>✅ Work Done / Maintenance Log</h2>
+            <div class="form-group">
+                <label for="workDate">Date</label>
+                <input type="date" id="workDate">
+            </div>
+            <div class="form-group">
+                <label for="workType">Work Type</label>
+                <select id="workType">
+                    <option value="Installation">Installation</option>
+                    <option value="Maintenance">Maintenance</option>
+                    <option value="Repair">Repair</option>
+                    <option value="Upgrade">Upgrade</option>
+                    <option value="Inspection">Inspection</option>
+                    <option value="Configuration">Configuration</option>
+                    <option value="Testing">Testing</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="workDescription">Work Description</label>
+                <textarea id="workDescription" placeholder="What was done, issues found, solutions applied..."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="workTechnician">Technician Name</label>
+                <input type="text" id="workTechnician" placeholder="John Smith">
+            </div>
+            <div class="form-group">
+                <label for="workHours">Hours Spent</label>
+                <input type="number" id="workHours" placeholder="2.5" step="0.5" min="0">
+            </div>
+            <button onclick="addWorkLog()">➕ Add Work Log Entry</button>
+            <div id="workLogList" class="device-list"></div>
+        </div>
+        
+        <div class="section">
+            <h2>⚠️ Recommendations & Issues</h2>
+            <div class="form-group">
+                <label for="recType">Recommendation Type</label>
+                <select id="recType">
+                    <option value="Upgrade">Upgrade</option>
+                    <option value="Maintenance">Maintenance Required</option>
+                    <option value="Security Issue">Security Issue</option>
+                    <option value="Performance">Performance Issue</option>
+                    <option value="Compliance">Compliance Issue</option>
+                    <option value="Best Practice">Best Practice</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="recPriority">Priority</label>
+                <select id="recPriority">
+                    <option value="Critical">🔴 Critical</option>
+                    <option value="High">🟠 High</option>
+                    <option value="Medium">🟡 Medium</option>
+                    <option value="Low">🟢 Low</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="recDescription">Description</label>
+                <textarea id="recDescription" placeholder="What needs to be done, why, and estimated cost..."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="recEstimatedCost">Estimated Cost</label>
+                <input type="text" id="recEstimatedCost" placeholder="$500 - $1000">
+            </div>
+            <button onclick="addRecommendation()">➕ Add Recommendation</button>
+            <div id="recList" class="device-list"></div>
+        </div>
+        
+        <div class="section">
+            <h2>📝 Custom Information</h2>
+            <div class="form-group">
+                <label for="customFieldName">Field Name</label>
+                <input type="text" id="customFieldName" placeholder="e.g., Backup Location, Warranty Expiry">
+            </div>
+            <div class="form-group">
+                <label for="customFieldValue">Field Value</label>
+                <textarea id="customFieldValue" placeholder="Enter custom information..."></textarea>
+            </div>
+            <button onclick="addCustomField()">➕ Add Custom Field</button>
+            <div id="customFieldsList" class="device-list"></div>
+        </div>
+        
+        <div class="section">
+            <h2>📤 Export Results</h2>
+            <div class="form-group">
+                <label for="exportFolder">Export Folder Name</label>
+                <input type="text" id="exportFolder" placeholder="Site_Documentation_2026-02-03" value="">
+            </div>
+            <div class="export-buttons">
+                <button onclick="exportJSON()">📄 Export JSON</button>
+                <button onclick="exportCSV()">📊 Export CSV</button>
+                <button onclick="exportHTML()">🌐 Export HTML</button>
+                <button onclick="exportFolder()">📁 Export Folder</button>
+                <button onclick="shareResults()" class="secondary">📱 Share</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="site-manager.js"></script>
+    <script src="offline-manager.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
